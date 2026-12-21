@@ -27,9 +27,9 @@ py server.py
 The service binds to `127.0.0.1` only.
 
 - Health check: http://127.0.0.1:18472/health
-- Audio stream: http://127.0.0.1:18472/radio.wav
+- Audio endpoint: http://127.0.0.1:18472/radio.wav
 
-The audio endpoint serves a finite WAV file for the initial compatibility check. It is not yet a continuous playlist stream.
+The endpoint serves a finite WAV file for the initial compatibility check. It is not yet a continuous playlist stream.
 
 ## 3. Add the RadioExt station
 
@@ -37,20 +37,28 @@ Create a station folder, for example:
 
 `Cyberpunk 2077/bin/x64/plugins/cyber_engine_tweaks/mods/radioExt/radios/YandexNightFM/`
 
-Put this `metadata.json` in that folder:
+Use the template `metadata.json` shipped with your installed RadioExt version and adapt it like this:
 
 ```json
 {
   "displayName": "Yandex Night FM",
   "fm": 107.7,
   "volume": 0.8,
-  "icon": "default",
-  "isStream": true,
-  "streamURL": "http://127.0.0.1:18472/radio.wav"
+  "icon": "UIIcon.alcohol_absynth",
+  "customIcon": {
+    "inkAtlasPath": "path\\\\to\\\\custom\\\\atlas.inkatlas",
+    "inkAtlasPart": "custom_texture_part",
+    "useCustom": false
+  },
+  "streamInfo": {
+    "streamURL": "http://127.0.0.1:18472/radio.wav",
+    "isStream": true
+  },
+  "order": []
 }
 ```
 
-RadioExt's current README documents `isStream` and `streamURL` as top-level station properties. If your installed release includes a template `metadata.json`, preserve its other required fields and add these two properties at the root.
+The bundled RadioExt template places `streamURL` and `isStream` inside `streamInfo`. Keep any additional fields present in your own installed template.
 
 ## 4. Verify
 
