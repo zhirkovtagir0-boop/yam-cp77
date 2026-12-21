@@ -7,33 +7,60 @@ A Cyberpunk 2077 radio station backed by a user-selected Yandex Music playlist.
 - Add a dedicated station to the in-game radio system.
 - Let the user configure a Yandex Music playlist URL.
 - Keep Yandex authentication and account credentials local.
-- Reuse the game's existing radio playback path through a supported RadioExt integration.
+- Reuse RadioExt's existing web-stream playback path.
 - Keep the integration modular, testable, and easy to install.
 
 ## Architecture
 
 ```text
 Cyberpunk 2077
-  └── RadioExt station
-        └── Local audio source (localhost)
-              └── YAM service
+  └── RadioExt station (metadata.json)
+        └── http://127.0.0.1:<port>/radio.mp3
+              └── YAM local service
                     ├── Playlist URL parser
-                    ├── Yandex authentication adapter
+                    ├── Yandex account/auth adapter
                     ├── Playlist metadata and queue
                     └── Playback/source adapter
 ```
 
-The game mod owns station registration and game-facing configuration. The local service owns playlist integration and any account interaction. The local service must bind to loopback only; credentials must never be committed to this repository or exposed in logs.
+RadioExt owns in-game station registration and audio playback. YAM owns playlist integration and the local HTTP audio endpoint. We do not need to build a second in-game player.
+
+A RadioExt stream station is expected to use its normal stream metadata, conceptually:
+
+```json
+{
+  "displayName": "Yandex Night FM",
+  "fm": 107.7,
+  "volume": 0.8,
+  "icon": "default",
+  "streamInfo": {
+    "isStream": true,
+    "streamURL": "http://127.0.0.1:18472/radio.mp3"
+  }
+}
+```
+
+The exact schema and supported stream behavior must be checked against the installed RadioExt release before packaging.
+
+## Local service responsibilities
+
+- Parse supported Yandex playlist URLs.
+- Retrieve playlist and track metadata.
+- Maintain playback order and handle playlist updates.
+- Provide an audio source compatible with RadioExt.
+- Expose a small local status/control API only if needed by the settings UI.
+
+The service must bind to loopback only. Credentials must never be committed to this repository or exposed in logs.
 
 ## Important implementation constraint
 
-A playlist URL and an account token are not direct audio streams. Before implementing playback, verify a supported and permitted way to obtain playable audio for the selected account and confirm the exact stream format accepted by the installed RadioExt version. Do not implement DRM circumvention or extract protected keys.
+A playlist URL and an account token are not direct audio streams. Before implementing playback, verify a supported and permitted way to obtain playable audio for the selected account and confirm the exact stream format accepted by the installed RadioExt version. Do not implement DRM circumvention or extract protected keys. If direct track streaming is not supported through an appropriate route, investigate integration with an authorized Yandex playback client and local audio capture as a separate fallback.
 
 ## Planned milestones
 
-1. **Compatibility spike** — verify the installed RadioExt version, station manifest format, accepted stream formats, and localhost playback.
-2. **Playlist adapter** — parse supported Yandex playlist URLs and retrieve playlist metadata.
-3. **Playback adapter** — implement a supported playback path and expose it to the game radio.
+1. **RadioExt compatibility spike** — validate the station manifest and test a local HTTP stream in-game.
+2. **Yandex playlist adapter** — parse playlist URLs and retrieve metadata.
+3. **Playback feasibility** — verify the supported playback route for Yandex Music and choose the stream adapter.
 4. **Game integration** — add station metadata, icon, frequency, and configuration.
 5. **Reliability** — handle reconnects, unavailable tracks, queue updates, and clean shutdown.
 6. **Packaging** — provide an installer, configuration guide, and troubleshooting documentation.
@@ -48,4 +75,4 @@ A playlist URL and an account token are not direct audio streams. Before impleme
 
 ## Status
 
-Early development. The repository currently contains the project overview; compatibility research and the first proof of concept are next.
+Initial project documentation committed. Next: a minimal local-stream proof of concept and RadioExt compatibility test.
