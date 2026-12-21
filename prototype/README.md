@@ -1,6 +1,6 @@
 # YAM local stream prototype
 
-This is the first compatibility test between a local HTTP audio endpoint and RadioExt. It does not connect to Yandex Music yet.
+This is a local compatibility test between an HTTP audio endpoint and RadioExt. It does not connect to Yandex Music yet.
 
 ## Requirements
 
@@ -8,7 +8,7 @@ This is the first compatibility test between a local HTTP audio endpoint and Rad
 - Python 3.10+ (no third-party packages)
 - Cyberpunk 2077 with CET, RED4ext and RadioExt installed
 
-## 1. Generate a test audio file
+## 1. Generate test audio
 
 Open a terminal in this folder and run:
 
@@ -16,7 +16,12 @@ Open a terminal in this folder and run:
 py generate_test_audio.py
 ```
 
-This creates `assets/test.wav`. The generated file is ignored by Git.
+This creates:
+
+- `assets/test.wav` — the original 12-second finite test tone.
+- `assets/tracks/01-tone-440.wav` and `02-tone-660.wav` — two 5-second tracks for the live playlist test.
+
+Generated WAV files are ignored by Git.
 
 ## 2. Start the local server
 
@@ -27,48 +32,37 @@ py server.py
 The service binds to `127.0.0.1` only.
 
 - Health check: http://127.0.0.1:18472/health
-- Audio endpoint: http://127.0.0.1:18472/radio.wav
+- Finite compatibility test: http://127.0.0.1:18472/radio.wav
+- Experimental continuous playlist: http://127.0.0.1:18472/radio-live.wav
 
-The endpoint serves a finite WAV file for the initial compatibility check. It is not yet a continuous playlist stream.
+The live endpoint sends one WAV header followed by the raw PCM audio from every WAV in `assets/tracks`, in filename order, then repeats the playlist. It deliberately keeps the HTTP response open and omits Content-Length. This is an experiment: support for an open-ended WAV response depends on the audio stream implementation used by the installed RadioExt build.
 
-## 3. Add the RadioExt station
+All playlist files must be uncompressed PCM WAV with matching channel count, sample rate and bit depth. The included generator creates 44.1 kHz, mono, 16-bit PCM files.
 
-Create a station folder, for example:
+## 3. Point RadioExt at the live endpoint
 
-`Cyberpunk 2077/bin/x64/plugins/cyber_engine_tweaks/mods/radioExt/radios/YandexNightFM/`
-
-Use the template `metadata.json` shipped with your installed RadioExt version and adapt it like this:
+Keep the existing station metadata structure from your installed RadioExt version. Change only the URL:
 
 ```json
-{
-  "displayName": "Yandex Night FM",
-  "fm": 107.7,
-  "volume": 0.8,
-  "icon": "UIIcon.alcohol_absynth",
-  "customIcon": {
-    "inkAtlasPath": "path\\to\\custom\\atlas.inkatlas",
-    "inkAtlasPart": "custom_texture_part",
-    "useCustom": false
-  },
-  "streamInfo": {
-    "streamURL": "http://127.0.0.1:18472/radio.wav",
-    "isStream": true
-  },
-  "order": []
+"streamInfo": {
+  "isStream": true,
+  "streamURL": "http://127.0.0.1:18472/radio-live.wav"
 }
 ```
 
-The bundled RadioExt template places `streamURL` and `isStream` inside `streamInfo`. Keep any additional fields present in your own installed template.
+Keep the old `/radio.wav` URL as a rollback option.
 
 ## 4. Verify
 
-1. Open http://127.0.0.1:18472/health in a browser; expect a small JSON status response.
-2. Open http://127.0.0.1:18472/radio.wav; the browser should recognize a WAV audio file.
-3. Start Cyberpunk 2077 and select Yandex Night FM in the radio wheel.
-4. Check the CET console for RadioExt warnings if the station does not appear or play.
+1. Run `py generate_test_audio.py`.
+2. Run `py server.py` and leave its terminal open.
+3. Temporarily point the Yandex Night FM station to `/radio-live.wav`.
+4. Start Cyberpunk 2077 and listen for the tone to change from 440 Hz to 660 Hz, then repeat.
+5. If it stops, stays silent, or fails to start, switch the station back to `/radio.wav` and report what happened. Do not delete the working finite endpoint.
 
 ## Limitations
 
-- This proves only local HTTP delivery and RadioExt compatibility; it does not prove Yandex Music playback.
-- The WAV file is finite and will end. Continuous streaming, playlist sequencing, metadata and Yandex account integration are later milestones.
+- This proves only local HTTP delivery and RadioExt compatibility; it does not connect to Yandex Music.
+- The live WAV endpoint is experimental and may not be accepted by every RadioExt/FM​​OD build.
+- The current test playlist contains generated tones, not music.
 - Keep this service running while testing the station.
