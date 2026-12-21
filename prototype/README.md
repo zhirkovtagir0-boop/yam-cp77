@@ -46,7 +46,7 @@ Use the template `metadata.json` shipped with your installed RadioExt version an
   "volume": 0.8,
   "icon": "UIIcon.alcohol_absynth",
   "customIcon": {
-    "inkAtlasPath": "path\\\\to\\\\custom\\\\atlas.inkatlas",
+    "inkAtlasPath": "path\\to\\custom\\atlas.inkatlas",
     "inkAtlasPart": "custom_texture_part",
     "useCustom": false
   },
