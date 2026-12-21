@@ -36,7 +36,7 @@ The RadioExt repository's bundled template nests stream settings under `streamIn
   "volume": 0.8,
   "icon": "UIIcon.alcohol_absynth",
   "customIcon": {
-    "inkAtlasPath": "path\\\\to\\\\custom\\\\atlas.inkatlas",
+    "inkAtlasPath": "path\\to\\custom\\atlas.inkatlas",
     "inkAtlasPart": "custom_texture_part",
     "useCustom": false
   },
