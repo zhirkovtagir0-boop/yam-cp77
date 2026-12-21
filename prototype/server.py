@@ -5,8 +5,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import mimetypes
-import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -56,7 +54,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_message(self, fmt: str, *args: object) -> None:
         # Keep logs free of request query strings and any future credentials.
-        print(f"[YAM] {self.address_string()} - {fmt % args}")
+        print(f"[YAM] {self.address_string()} - request handled")
 
 
 def main() -> None:
