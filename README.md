@@ -27,20 +27,28 @@ RadioExt owns in-game station registration and audio playback. YAM owns playlist
 
 ## RadioExt station metadata
 
-RadioExt's current README documents `isStream` and `streamURL` as top-level station properties. A minimal station manifest is:
+The RadioExt repository's bundled template nests stream settings under `streamInfo`. A prototype station manifest based on that template is:
 
 ```json
 {
   "displayName": "Yandex Night FM",
   "fm": 107.7,
   "volume": 0.8,
-  "icon": "default",
-  "isStream": true,
-  "streamURL": "http://127.0.0.1:18472/radio.wav"
+  "icon": "UIIcon.alcohol_absynth",
+  "customIcon": {
+    "inkAtlasPath": "path\\\\to\\\\custom\\\\atlas.inkatlas",
+    "inkAtlasPart": "custom_texture_part",
+    "useCustom": false
+  },
+  "streamInfo": {
+    "streamURL": "http://127.0.0.1:18472/radio.wav",
+    "isStream": true
+  },
+  "order": []
 }
 ```
 
-If the installed RadioExt release ships a template `metadata.json`, preserve its other fields and add or update these two properties at the root.
+Preserve the other fields from the template shipped with the user's installed RadioExt release. The installed template is the best reference for that release.
 
 ## Current status: local stream prototype
 
