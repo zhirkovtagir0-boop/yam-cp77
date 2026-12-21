@@ -5,8 +5,9 @@ This is a local compatibility test between an HTTP audio endpoint and RadioExt. 
 ## Requirements
 
 - Windows 10/11
-- Python 3.10+ (no third-party packages)
+- Python 3.10+ (no third-party Python packages)
 - Cyberpunk 2077 with CET, RED4ext and RadioExt installed
+- FFmpeg on PATH for the optional MP3 endpoint
 
 ## 1. Generate test audio
 
@@ -23,7 +24,19 @@ This creates:
 
 Generated WAV files are ignored by Git.
 
-## 2. Start the local server
+## 2. Add playlist tracks
+
+Put audio files in `assets/tracks`. Files are played in alphabetical filename order. Supported formats for the MP3 endpoint are WAV, MP3, FLAC, OGG, M4A and AAC, provided the installed FFmpeg build can decode them.
+
+Use filename prefixes to control order, for example:
+
+```text
+01-intro.mp3
+02-track-name.flac
+03-another-track.wav
+```
+
+## 3. Start the local server
 
 ```powershell
 py server.py
@@ -32,16 +45,20 @@ py server.py
 The service binds to `127.0.0.1` only.
 
 - Health check: http://127.0.0.1:18472/health
+- Playlist metadata: http://127.0.0.1:18472/playlist.json
 - Finite compatibility test: http://127.0.0.1:18472/radio.wav
-- Experimental continuous playlist: http://127.0.0.1:18472/radio-live.wav
+- Continuous WAV playlist: http://127.0.0.1:18472/radio-live.wav
+- Continuous MP3 playlist: http://127.0.0.1:18472/radio-live.mp3
 
-The live endpoint sends one WAV header followed by the raw PCM audio from every WAV in `assets/tracks`, in filename order, then repeats the playlist. It deliberately keeps the HTTP response open and omits Content-Length. This is an experiment: support for an open-ended WAV response depends on the audio stream implementation used by the installed RadioExt build.
+The WAV endpoint sends one WAV header followed by raw PCM from compatible WAV files, then repeats the playlist. All WAV tracks must share channels, sample rate and bit depth.
 
-All playlist files must be uncompressed PCM WAV with matching channel count, sample rate and bit depth. The included generator creates 44.1 kHz, mono, 16-bit PCM files.
+The MP3 endpoint uses FFmpeg to decode the playlist, concatenate it and encode one continuous MP3 stream. It supports mixed input formats that the installed FFmpeg build can decode. FFmpeg is optional: without it, the WAV endpoints and playlist JSON still work.
 
-## 3. Point RadioExt at the live endpoint
+## 4. Point RadioExt at a stream
 
-Keep the existing station metadata structure from your installed RadioExt version. Change only the URL:
+Keep the existing station metadata structure from your installed RadioExt version. Change only the URL.
+
+For WAV:
 
 ```json
 "streamInfo": {
@@ -50,19 +67,30 @@ Keep the existing station metadata structure from your installed RadioExt versio
 }
 ```
 
-Keep the old `/radio.wav` URL as a rollback option.
+For the MP3 experiment:
 
-## 4. Verify
+```json
+"streamInfo": {
+  "isStream": true,
+  "streamURL": "http://127.0.0.1:18472/radio-live.mp3"
+}
+```
 
-1. Run `py generate_test_audio.py`.
-2. Run `py server.py` and leave its terminal open.
-3. Temporarily point the Yandex Night FM station to `/radio-live.wav`.
-4. Start Cyberpunk 2077 and listen for the tone to change from 440 Hz to 660 Hz, then repeat.
-5. If it stops, stays silent, or fails to start, switch the station back to `/radio.wav` and report what happened. Do not delete the working finite endpoint.
+Keep the known-working `/radio.wav` URL as a rollback option. Test the MP3 endpoint separately; do not assume it works in the game until verified.
 
-## Limitations
+## 5. Verify
 
-- This proves only local HTTP delivery and RadioExt compatibility; it does not connect to Yandex Music.
-- The live WAV endpoint is experimental and may not be accepted by every RadioExt/FM​​OD build.
-- The current test playlist contains generated tones, not music.
+1. Run `py server.py`.
+2. Open `http://127.0.0.1:18472/health` and confirm version `0.3`.
+3. Open `http://127.0.0.1:18472/playlist.json` and confirm the track list.
+4. Keep the current WAV URL first and verify the already-working station still plays.
+5. If FFmpeg is installed, temporarily change the station URL to `/radio-live.mp3` and test it in Cyberpunk 2077.
+6. If MP3 fails, switch back to `/radio-live.wav`; the WAV endpoint remains independent.
+
+## Limitations and next integration step
+
+- This proves local HTTP delivery and RadioExt compatibility only; it does not connect to Yandex Music.
+- The MP3 endpoint is a new compatibility experiment and needs an in-game test.
+- The playlist JSON lists files and order; it does not yet report the exact currently audible track.
+- Yandex Music account integration is not implemented. The next step is to identify an official, permitted playback/control route. Do not paste passwords, cookies, OAuth tokens or other account secrets into the project or chat. No DRM circumvention or extraction of protected stream keys is planned.
 - Keep this service running while testing the station.
