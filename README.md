@@ -1,10 +1,10 @@
 # Yandex Music Radio for Cyberpunk 2077
 
-A Cyberpunk 2077 radio station backed by a user-selected Yandex Music playlist.
+A Cyberpunk 2077 custom radio station backed by a user-selected Yandex Music playlist.
 
 ## Project goals
 
-- Add a dedicated station to the in-game radio system.
+- Add a dedicated station to the in-game RadioExt radio system.
 - Let the user configure a Yandex Music playlist URL.
 - Keep Yandex authentication and account credentials local.
 - Reuse RadioExt's existing web-stream playback path.
@@ -15,17 +15,19 @@ A Cyberpunk 2077 radio station backed by a user-selected Yandex Music playlist.
 ```text
 Cyberpunk 2077
   └── RadioExt station (metadata.json)
-        └── http://127.0.0.1:<port>/radio.mp3
+        └── http://127.0.0.1:18472/radio.wav (prototype)
               └── YAM local service
                     ├── Playlist URL parser
                     ├── Yandex account/auth adapter
                     ├── Playlist metadata and queue
-                    └── Playback/source adapter
+                    └── Authorized playback/source adapter
 ```
 
 RadioExt owns in-game station registration and audio playback. YAM owns playlist integration and the local HTTP audio endpoint. We do not need to build a second in-game player.
 
-A RadioExt stream station is expected to use its normal stream metadata, conceptually:
+## RadioExt station metadata
+
+RadioExt's current README documents `isStream` and `streamURL` as top-level station properties. A minimal station manifest is:
 
 ```json
 {
@@ -33,33 +35,34 @@ A RadioExt stream station is expected to use its normal stream metadata, concept
   "fm": 107.7,
   "volume": 0.8,
   "icon": "default",
-  "streamInfo": {
-    "isStream": true,
-    "streamURL": "http://127.0.0.1:18472/radio.mp3"
-  }
+  "isStream": true,
+  "streamURL": "http://127.0.0.1:18472/radio.wav"
 }
 ```
 
-The exact schema and supported stream behavior must be checked against the installed RadioExt release before packaging.
+If the installed RadioExt release ships a template `metadata.json`, preserve its other fields and add or update these two properties at the root.
 
-## Local service responsibilities
+## Current status: local stream prototype
 
-- Parse supported Yandex playlist URLs.
-- Retrieve playlist and track metadata.
-- Maintain playback order and handle playlist updates.
-- Provide an audio source compatible with RadioExt.
-- Expose a small local status/control API only if needed by the settings UI.
+The first proof of concept is in [prototype/](prototype/README.md).
 
-The service must bind to loopback only. Credentials must never be committed to this repository or exposed in logs.
+It includes:
+- A loopback-only Python HTTP server with `/health` and `/radio.wav` endpoints.
+- A standard-library script that generates a short WAV test tone.
+- A RadioExt station manifest example and Windows setup instructions.
 
-## Important implementation constraint
+This is a finite test file, not yet a continuous playlist stream. It is intended to validate the local HTTP path and RadioExt station registration before adding Yandex integration.
 
-A playlist URL and an account token are not direct audio streams. Before implementing playback, verify a supported and permitted way to obtain playable audio for the selected account and confirm the exact stream format accepted by the installed RadioExt version. Do not implement DRM circumvention or extract protected keys. If direct track streaming is not supported through an appropriate route, investigate integration with an authorized Yandex playback client and local audio capture as a separate fallback.
+## Yandex Music integration constraints
+
+A playlist URL and an account token are not direct audio streams. Before implementing playback, verify a supported and permitted way to play audio for the selected account and confirm the exact stream format accepted by the installed RadioExt release.
+
+Do not implement DRM circumvention or extract protected keys. If direct track streaming is not supported through an appropriate route, investigate integration with an authorized Yandex playback client and local audio capture as a separate fallback.
 
 ## Planned milestones
 
-1. **RadioExt compatibility spike** — validate the station manifest and test a local HTTP stream in-game.
-2. **Yandex playlist adapter** — parse playlist URLs and retrieve metadata.
+1. **RadioExt compatibility spike** — run the local prototype and validate station discovery/playback in-game.
+2. **Yandex playlist adapter** — parse playlist URLs and retrieve playlist/track metadata.
 3. **Playback feasibility** — verify the supported playback route for Yandex Music and choose the stream adapter.
 4. **Game integration** — add station metadata, icon, frequency, and configuration.
 5. **Reliability** — handle reconnects, unavailable tracks, queue updates, and clean shutdown.
@@ -72,7 +75,3 @@ A playlist URL and an account token are not direct audio streams. Before impleme
 - Keep secrets outside the repository in an OS-protected store where available.
 - Prefer documented APIs and supported playback mechanisms.
 - Do not claim compatibility until tested against the target game and mod versions.
-
-## Status
-
-Initial project documentation committed. Next: a minimal local-stream proof of concept and RadioExt compatibility test.
